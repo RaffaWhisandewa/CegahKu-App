@@ -7,7 +7,7 @@ import kotlin.math.roundToInt
 enum class GrowthStatus(val label: String, val friendly: String) {
     SesuaiUmur("Sesuai umur", "Tinggi anak sesuai umur"),
     PerluDipantau("Perlu dipantau", "Tinggi anak perlu dipantau"),
-    PerluPerhatian("Perlu perhatian", "Tinggi anak di bawah garis normal"),
+    PerluPerhatian("Perlu perhatian", "Tinggi anak perlu diperhatikan"),
 }
 
 /**

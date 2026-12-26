@@ -1,5 +1,13 @@
 package id.cegahku.app.ui.consultation
 
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.ui.text.style.TextAlign
+import id.cegahku.app.ui.components.SoftCard
+import id.cegahku.app.ui.recommendation.RecommendationCard
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,7 +67,7 @@ import id.cegahku.app.ui.theme.StatusAmber
 import id.cegahku.app.ui.theme.StatusGreen
 
 @Composable
-fun ConsultationScreen(onOpenChat: (String) -> Unit) {
+fun ConsultationScreen(onOpenChat: (String) -> Unit, onStartCheck: () -> Unit) {
     val repo = DemoRepository
     LazyColumn(
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
@@ -69,7 +77,7 @@ fun ConsultationScreen(onOpenChat: (String) -> Unit) {
         item {
             Column {
                 Text("Konsultasi", style = MaterialTheme.typography.headlineMedium)
-                MutedText("Tanya dokter, bidan, atau ahli gizi tentang tumbuh kembang anak")
+                MutedText("Mulai dari cek gejala dan asupan. Chat terbuka setelah tenaga kesehatan mengirim rekomendasi.")
             }
         }
         item { SectionHeader("Percakapan") }
@@ -86,6 +94,7 @@ fun ConsultationScreen(onOpenChat: (String) -> Unit) {
                     Text(
                         c.status.label,
                         color = when (c.status) {
+                            ConsultationStatus.Ditinjau -> StatusAmber
                             ConsultationStatus.Menunggu -> StatusAmber
                             ConsultationStatus.Dibalas -> Blue
                             ConsultationStatus.Selesai -> InkMuted
@@ -95,9 +104,17 @@ fun ConsultationScreen(onOpenChat: (String) -> Unit) {
                 }
             }
         }
-        item { SectionHeader("Mulai konsultasi baru", modifier = Modifier.padding(top = 8.dp)) }
+        item { SectionHeader("Konsultasi baru", modifier = Modifier.padding(top = 8.dp)) }
+        item {
+            SoftCard(Modifier.fillMaxWidth()) {
+                Text("Mulai dari cek gejala dan asupan", style = MaterialTheme.typography.titleSmall)
+                MutedText("Jawab beberapa pertanyaan dulu. Tenaga kesehatan meninjau hasilnya dan mengirim rekomendasi, baru chat terbuka.")
+                Button(onClick = onStartCheck) { Text("Mulai cek") }
+            }
+        }
+        item { SectionHeader("Tenaga kesehatan") }
         items(repo.workers, key = { it.id }) { w ->
-            Surface(shape = RoundedCornerShape(22.dp), color = CardWhite, onClick = { onOpenChat(repo.startConsultation(w)) }, modifier = Modifier.fillMaxWidth()) {
+            Surface(shape = RoundedCornerShape(22.dp), color = CardWhite, onClick = { repo.openConsultationFor(w)?.let { onOpenChat(it.id) } ?: onStartCheck() }, modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Avatar(w.initials)
                     Spacer(Modifier.width(12.dp))
@@ -119,7 +136,8 @@ fun ChatScreen(consultationId: String, onBack: () -> Unit) {
     var text by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
     val count = c?.messages?.size ?: 0
-    LaunchedEffect(count) { if (count > 0) listState.animateScrollToItem(count - 1) }
+    val hasRec = c?.recommendation != null
+    LaunchedEffect(count, hasRec) { if (count > 0) listState.animateScrollToItem(if (hasRec) count else count - 1) }
 
     Column(Modifier.fillMaxSize().background(AppBackground).windowInsetsPadding(WindowInsets.statusBars).imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -145,12 +163,18 @@ fun ChatScreen(consultationId: String, onBack: () -> Unit) {
                 modifier = Modifier.padding(horizontal = 20.dp).clip(RoundedCornerShape(12.dp)).background(CardWhite).padding(10.dp),
             )
         }
+        if (c.locked) {
+            // Alur dosen: tidak langsung chat. Chat terkunci sampai tenaga kesehatan mengirim rekomendasi.
+            LockedPanel(c.worker.name, onDemo = { repo.simulateRecommendation(c.id) }, modifier = Modifier.weight(1f))
+            return@Column
+        }
         LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            c.recommendation?.let { rec -> item { RecommendationCard(rec) } }
             items(c.messages) { m ->
                 Box(Modifier.fillMaxWidth(), contentAlignment = if (m.fromMe) Alignment.CenterEnd else Alignment.CenterStart) {
                     Column(
@@ -188,5 +212,28 @@ fun ChatScreen(consultationId: String, onBack: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LockedPanel(workerName: String, onDemo: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth().padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Spacer(Modifier.height(24.dp))
+        Box(Modifier.size(72.dp).clip(CircleShape).background(BlueSoft), contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.Lock, contentDescription = null, tint = BlueDark, modifier = Modifier.size(32.dp))
+        }
+        Text("Chat terbuka setelah rekomendasi", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Text(
+            "Jawaban Anda sudah terkirim ke $workerName. Tenaga kesehatan meninjau hasilnya dulu, lalu mengirim rekomendasi. Setelah itu Anda bisa bertanya lewat chat.",
+            color = InkMuted,
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+        )
+        OutlinedButton(onClick = onDemo) { Text("Uji coba: nakes mengirim rekomendasi") }
+        MutedText("Tombol uji coba hanya ada di prototipe. Di sistem asli, rekomendasi dikirim dari website tenaga kesehatan.")
     }
 }

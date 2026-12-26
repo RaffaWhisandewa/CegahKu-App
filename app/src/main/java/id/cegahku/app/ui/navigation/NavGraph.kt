@@ -1,5 +1,9 @@
 package id.cegahku.app.ui.navigation
 
+import id.cegahku.app.ui.check.CheckScreen
+import id.cegahku.app.ui.recommendation.HistoryScreen
+import id.cegahku.app.ui.recommendation.RecommendationScreen
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,6 +35,10 @@ object Routes {
     const val PROFILE = "profile"
     const val SOS = "sos"
     const val CHAT = "chat/{id}"
+    const val CHECK = "check"
+    const val HISTORY = "history"
+    const val REC = "rec/{id}"
+    fun rec(id: String) = "rec/$id"
     fun chat(id: String) = "chat/$id"
 }
 
@@ -50,10 +58,31 @@ fun CegahKuNavGraph() {
                     onOpenConsultations = { nav.navigateTab(Routes.CONSULT) },
                     onOpenChat = { nav.navigate(Routes.chat(it)) },
                     onSos = { nav.navigate(Routes.SOS) },
+                    onStartCheck = { nav.navigate(Routes.CHECK) },
+                    onOpenHistory = { nav.navigate(Routes.HISTORY) },
+                    onOpenMother = { nav.navigateTab(Routes.PROFILE) },
                 )
             }
-            composable(Routes.GROWTH) { GrowthScreen(onConsult = { nav.navigateTab(Routes.CONSULT) }) }
-            composable(Routes.CONSULT) { ConsultationScreen(onOpenChat = { nav.navigate(Routes.chat(it)) }) }
+            composable(Routes.GROWTH) { GrowthScreen(onConsult = { nav.navigate(Routes.CHECK) }) }
+            composable(Routes.CONSULT) {
+                ConsultationScreen(onOpenChat = { nav.navigate(Routes.chat(it)) }, onStartCheck = { nav.navigate(Routes.CHECK) })
+            }
+            composable(Routes.CHECK) {
+                CheckScreen(
+                    onBack = { nav.popBackStack() },
+                    onSubmitted = { id -> nav.navigate(Routes.chat(id)) { popUpTo(Routes.CHECK) { inclusive = true } } },
+                )
+            }
+            composable(Routes.HISTORY) {
+                HistoryScreen(onBack = { nav.popBackStack() }, onOpen = { nav.navigate(Routes.rec(it)) })
+            }
+            composable(Routes.REC, arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
+                RecommendationScreen(
+                    consultationId = e.arguments?.getString("id").orEmpty(),
+                    onBack = { nav.popBackStack() },
+                    onOpenChat = { nav.navigate(Routes.chat(it)) },
+                )
+            }
             composable(Routes.PROFILE) { ProfileScreen() }
             composable(Routes.CHAT, arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
                 ChatScreen(consultationId = e.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() })

@@ -1,5 +1,11 @@
 package id.cegahku.app.ui.profile
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.Icon
+import id.cegahku.app.ui.components.SectionHeader
+import id.cegahku.app.ui.theme.InkMuted
+
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -53,19 +59,36 @@ fun ProfileScreen() {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item { Text("Profil", style = MaterialTheme.typography.headlineMedium) }
+        item { SectionHeader("Bagian ibu") }
         item {
-            PersonCard(R.drawable.maskot_ibu, "Ibu", m.name, listOf("Tinggi badan" to "${m.heightCm} cm", "LILA" to "${fmt(m.lilaCm)} cm"))
+            val rows = buildList<Pair<String, String>> {
+                add("Tinggi badan" to "${m.heightCm} cm")
+                add("LILA" to "${fmt(m.lilaCm)} cm")
+                m.hbGdl?.let { add("Hb" to "${fmt(it)} g/dL") }
+                add("Penyakit" to if (m.diseases.isEmpty()) "Tidak ada catatan" else m.diseases.joinToString(", "))
+            }
+            PersonCard(R.drawable.maskot_ibu, "Ibu · ${m.phase.label}", m.name, rows)
         }
-        if (m.heightCm < 150) {
+        if (m.risks.isNotEmpty()) {
             item {
-                Text(
-                    "Tinggi ibu di bawah 150 cm termasuk faktor risiko stunting. Pantau pertumbuhan ${c.name} setiap bulan.",
-                    color = StatusAmber,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CardWhite).padding(12.dp),
-                )
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CardWhite).padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text("Faktor risiko yang dicatat tenaga kesehatan", color = StatusAmber, style = MaterialTheme.typography.labelLarge)
+                    m.risks.forEach { r -> Text("• $r", style = MaterialTheme.typography.bodySmall) }
+                    MutedText("Pantau pertumbuhan ${c.name} setiap bulan.")
+                }
             }
         }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Lock, contentDescription = null, tint = InkMuted, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                MutedText("Data ibu diisi dan diperbarui oleh ${m.recordedBy.ifBlank { "tenaga kesehatan" }}. Ibu hanya bisa melihat, tidak bisa mengubah.")
+            }
+        }
+        item { SectionHeader("Bagian anak") }
         item {
             PersonCard(
                 R.drawable.maskot_anak, "Anak", c.name,
@@ -74,6 +97,7 @@ fun ProfileScreen() {
                     "Berat lahir" to "${fmt(c.birthWeightKg)} kg",
                     "Panjang lahir" to "${fmt(c.birthLengthCm)} cm",
                     "Usia kehamilan" to "${c.gestationWeeks} minggu",
+                    "Batas pemantauan" to "5 tahun (${DemoRepository.MAX_CHILD_AGE_MONTHS} bulan)",
                 ),
             )
         }

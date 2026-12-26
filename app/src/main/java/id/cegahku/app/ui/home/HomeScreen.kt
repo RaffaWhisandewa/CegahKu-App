@@ -1,5 +1,7 @@
 package id.cegahku.app.ui.home
 
+import androidx.compose.material.icons.outlined.Description
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -81,6 +83,9 @@ fun HomeScreen(
     onOpenConsultations: () -> Unit,
     onOpenChat: (String) -> Unit,
     onSos: () -> Unit,
+    onStartCheck: () -> Unit,
+    onOpenHistory: () -> Unit,
+    onOpenMother: () -> Unit,
 ) {
     val repo = DemoRepository
     val latest = repo.latest()
@@ -99,28 +104,31 @@ fun HomeScreen(
                 ageMonths = latest.ageMonths,
                 heightCm = latest.heightCm,
                 status = status,
-                onPrimary = if (status == GrowthStatus.PerluPerhatian) onOpenConsultations else onOpenGrowth,
+                onPrimary = if (status == GrowthStatus.PerluPerhatian) onStartCheck else onOpenGrowth,
             )
         }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 FeatureCircle("Pertumbuhan", Icons.Outlined.Straighten, PastelPink, onOpenGrowth)
-                FeatureCircle("Makan", Icons.Outlined.Restaurant, PastelMint) {}
-                FeatureCircle("ASI/MP-ASI", Icons.Outlined.WaterDrop, PastelSky) {}
-                FeatureCircle("Kehamilan", Icons.Outlined.PregnantWoman, PastelButter) {}
+                FeatureCircle("Makan", Icons.Outlined.Restaurant, PastelMint, onStartCheck)
+                FeatureCircle("ASI/MP-ASI", Icons.Outlined.WaterDrop, PastelSky, onStartCheck)
+                FeatureCircle("Data ibu", Icons.Outlined.PregnantWoman, PastelButter, onOpenMother)
             }
         }
         item { SectionHeader("Tenaga kesehatan online", action = "Lihat semua", onAction = onOpenConsultations) }
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(repo.workers) { w ->
-                    WorkerCard(w) { onOpenChat(repo.startConsultation(w)) }
+                    WorkerCard(w) { repo.openConsultationFor(w)?.let { onOpenChat(it.id) } ?: onStartCheck() }
                 }
             }
         }
-        item { SectionHeader("Riwayat terakhir") }
+        item { SectionHeader("Riwayat terakhir", action = "Lihat semua", onAction = onOpenHistory) }
         item {
             SoftCard(Modifier.fillMaxWidth()) {
+                repo.recommendations().firstOrNull()?.let { entry ->
+                    HistoryRow(Icons.Outlined.Description, "Rekomendasi terakhir", entry.second.title, entry.second.date)
+                }
                 HistoryRow(Icons.Outlined.Straighten, "Ukur terakhir", "${fmt(latest.heightCm)} cm · ${fmt(latest.weightKg)} kg", "bulan ke-${latest.ageMonths}")
                 HistoryRow(Icons.Outlined.Forum, "Konsultasi terakhir", repo.consultations.first().topic, repo.consultations.first().status.label)
                 HistoryRow(Icons.Outlined.Vaccines, "Imunisasi berikutnya", "Booster DPT-HB-Hib", "usia 18 bln")
@@ -179,7 +187,7 @@ private fun HeroCard(childName: String, ageMonths: Int, heightCm: Double, status
                 Text("$childName · $ageMonths bulan", color = CardWhite, style = MaterialTheme.typography.titleLarge)
                 StatusChip(status)
                 Text(
-                    if (status == GrowthStatus.PerluPerhatian) "Tinggi $childName di bawah garis normal. Yuk tanya tenaga kesehatan."
+                    if (status == GrowthStatus.PerluPerhatian) "Tinggi $childName perlu dipantau lebih dekat. Isi cek gejala dan asupan ya."
                     else "Tinggi ${fmt(heightCm)} cm. Ukur lagi bulan depan.",
                     color = CardWhite.copy(alpha = 0.92f),
                     style = MaterialTheme.typography.bodySmall,
@@ -190,7 +198,7 @@ private fun HeroCard(childName: String, ageMonths: Int, heightCm: Double, status
                     colors = ButtonDefaults.buttonColors(containerColor = CardWhite, contentColor = BlueDark),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 ) {
-                    Text(if (status == GrowthStatus.PerluPerhatian) "Konsultasi sekarang" else "Catat pertumbuhan", fontWeight = FontWeight.SemiBold)
+                    Text(if (status == GrowthStatus.PerluPerhatian) "Cek gejala dan asupan" else "Catat pertumbuhan", fontWeight = FontWeight.SemiBold)
                 }
             }
             MascotStage(

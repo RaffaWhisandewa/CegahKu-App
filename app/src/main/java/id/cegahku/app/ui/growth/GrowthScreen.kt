@@ -72,7 +72,10 @@ fun GrowthScreen(onConsult: () -> Unit) {
         item {
             Column {
                 Text("Pertumbuhan ${repo.child.name}", style = MaterialTheme.typography.headlineMedium)
-                MutedText("Tinggi badan menurut umur, standar WHO")
+                MutedText("Tinggi dan berat badan menurut umur, standar WHO. Dipantau sampai usia 5 tahun.")
+                if (!repo.canAddGrowth()) {
+                    MutedText("Anak sudah mencapai batas pemantauan aplikasi (${DemoRepository.MAX_CHILD_AGE_MONTHS} bulan).")
+                }
             }
         }
         item {
@@ -93,7 +96,7 @@ fun GrowthScreen(onConsult: () -> Unit) {
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(onClick = { showDialog = true }, shape = RoundedCornerShape(14.dp)) {
+                    Button(onClick = { showDialog = true }, enabled = repo.canAddGrowth(), shape = RoundedCornerShape(14.dp)) {
                         Icon(Icons.Outlined.Add, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
                         Text("Catat bulan ini")
@@ -103,7 +106,7 @@ fun GrowthScreen(onConsult: () -> Unit) {
                             onClick = onConsult,
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = SosRed),
-                        ) { Text("Konsultasi") }
+                        ) { Text("Cek gejala dan asupan") }
                     }
                 }
             }
@@ -112,7 +115,7 @@ fun GrowthScreen(onConsult: () -> Unit) {
             SoftCard(Modifier.fillMaxWidth()) {
                 Text("Kurva z-score", style = MaterialTheme.typography.titleSmall)
                 GrowthChart(records, Modifier.fillMaxWidth().height(200.dp))
-                MutedText("Di bawah −2 SD berarti pendek (stunting). Penanda ini bukan diagnosis; keputusan tetap di tenaga kesehatan.")
+                MutedText("Kurva ini menunjukkan tren tinggi badan. Penilaian dan rekomendasi diberikan oleh tenaga kesehatan.")
             }
         }
         item { Text("Riwayat pengukuran", style = MaterialTheme.typography.titleMedium) }
